@@ -1,5 +1,7 @@
 extends Control
 
+## Script para gestionar el estado de la biblioteca cuando no hay juegos
+
 signal actualizar
 
 @onready var empty_title: Label = $EmptyState/EmptyPanel/EmptyVBox/EmptyTitle

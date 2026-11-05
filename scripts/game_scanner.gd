@@ -4,7 +4,7 @@ extends RefCounted
 ## GameScanner: Responsable de explorar el sistema de archivos
 ## y detectar automáticamente las carpetas de videojuegos y su ejecutable (.exe).
 
-# Carpetas del sistema o internas que se ignoran siempre
+# Carpetas del sistema o internas que se deben ignorar siempre
 const IGNORED_DIRECTORIES: Array[String] = [
 	".godot",
 	".git",
@@ -18,6 +18,9 @@ const IGNORED_DIRECTORIES: Array[String] = [
 ]
 
 ## Normaliza separadores de ruta y simplifica segmentos relativos
+# @params: path: String - ruta a limpiar
+# @pre-condiciones: ninguna
+# @post-condiciones: retorna la ruta limpia
 static func _clean_path(path: String) -> String:
 	return path.simplify_path().replace("\\", "/")
 
@@ -93,17 +96,15 @@ static func scan_games(custom_base_path: String = "") -> Array[Dictionary]:
 static func _process_game_folder(folder_name: String, folder_path: String) -> Dictionary:
 	var juego_info: Dictionary = {}
 	var exe_path = ""
-	var encontrado := false
 	for file_name in DirAccess.get_files_at(folder_path):
-		if not encontrado:
-			var lower = file_name.to_lower()
-			# Ignorar wrappers de consola de depuración generados por Godot (*.console.exe)
-			if lower.ends_with(".console.exe") or lower.ends_with(".console"):
-				continue
+		var lower = file_name.to_lower()
+		# Ignorar wrappers de consola de depuración generados por Godot (*.console.exe)
+		if lower.ends_with(".console.exe") or lower.ends_with(".console"):
+			continue
 
-			if lower.ends_with(".exe"):
-				exe_path = _clean_path(folder_path.path_join(file_name))
-				encontrado = true
+		if lower.ends_with(".exe"):
+			exe_path = _clean_path(folder_path.path_join(file_name))
+			break
 
 	if exe_path.is_empty():
 		juego_info = {}

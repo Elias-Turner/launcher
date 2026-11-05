@@ -14,21 +14,33 @@ const GameCardScript = preload("res://scripts/game_card.gd")
 
 # Nodos de la interfaz
 @onready var flag_background: TextureRect = $FlagBackground
+# contenedor de rejilla 
 @onready var grid_container: GridContainer = %GridContainer
+# contenedor de scroll 
 @onready var scroll_container: ScrollContainer = %ScrollContainer
+# contenedor de mensaje cuando no hay juegos
 @onready var estado_vacio: Control = $CanvasLayer/EstadoVacio
+# panel de mensajes
 @onready var toast_panel: PanelContainer = %ToastPanel
+# label del mensaje
 @onready var toast_label: Label = %ToastLabel
+# label de estado
 @onready var status_label: Label = get_node_or_null("%StatusLabel")
+# label para contar juegos
 @onready var games_count_label: Label = get_node_or_null("%GamesCountLabel")
 
 var game_launcher: Node
 var _detected_games: Array[Dictionary] = []
 var _card_nodes: Array[Control] = []
 var _last_launched_game: Dictionary = {}
+var _default_background_texture: Texture2D = null
 var _toast_tween: Tween
 
 func _ready() -> void:
+	# Guardar fondo predeterminado como respaldo
+	if flag_background:
+		_default_background_texture = flag_background.texture
+
 	# 1. Configurar pantalla completa para modo Kiosco
 	_setup_window_mode()
 
@@ -56,12 +68,18 @@ func _ready() -> void:
 	refrescar_libreria()
 
 ## Configura la ventana del lanzador para modo Kiosco
+# @params: ninguno
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func _setup_window_mode() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	get_tree().set_auto_accept_quit(false)
 	print("Lanzador: Modo Kiosco iniciado en pantalla completa.")
 
 ## Intercepta notificaciones del sistema operativo
+# @params what: int - tipo de notificación
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		print("Lanzador: Solicitud de cierre recibida.")
@@ -74,11 +92,17 @@ func _notification(what: int) -> void:
 			refrescar_libreria()
 
 ## Cierra limpiamente el lanzador (solo administradores)
+# @params: ninguno
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se cierra
 func _close_launcher() -> void:
 	print("Lanzador: Cerrando aplicación...")
 	get_tree().quit()
 
 ## Carga dinámicamente una imagen de fondo si se encuentra al lado del ejecutable
+# @params: ninguno
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el fondo se actualiza si se encuentra una imagen
 func _load_custom_background() -> void:
 	if not flag_background:
 		return
@@ -103,7 +127,14 @@ func _load_custom_background() -> void:
 				print("Lanzador: Fondo personalizado cargado desde: ", bg_path)
 				return
 
+	# Si no se encontró ningún archivo de fondo externo, restaurar el fondo predeterminado
+	if _default_background_texture:
+		flag_background.texture = _default_background_texture
+
 ## Captura de eventos de teclado (modo Kiosco seguro)
+# @params event: InputEvent con el tipo de input
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var key_event = event as InputEventKey
@@ -128,7 +159,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 ## Escanea carpetas y regenera las tarjetas de la interfaz
+# @params: ninguno
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func refrescar_libreria() -> void:
+	# 1. Actualizar el fondo de pantalla por si el administrador lo cambió
+	_load_custom_background()
+
 	var preferred_focus_name = _last_launched_game.get("name", "")
 	for card in _card_nodes:
 		if is_instance_valid(card) and card.has_focus():
@@ -141,6 +178,9 @@ func refrescar_libreria() -> void:
 	_reconstruir_cartas(preferred_focus_name)
 
 ## Construye las tarjetas en la cuadrícula
+# @params: preferred_focus_name - nombre del juego que se prefiere
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: las tarjetas se reconstruyen
 func _reconstruir_cartas(preferred_focus_name: String = "") -> void:
 	for child in grid_container.get_children():
 		child.queue_free()
@@ -192,6 +232,9 @@ func _reconstruir_cartas(preferred_focus_name: String = "") -> void:
 		_card_nodes[0].grab_focus()
 
 ## Ajusta el número de columnas de la cuadrícula dinámicamente según la resolución
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: La cuadrícula se ajusta al número de columnas según el tamaño de la pantalla
 func _ajustar_columnas_grilla() -> void:
 	if not is_inside_tree() or not grid_container:
 		return
@@ -210,11 +253,18 @@ func _ajustar_columnas_grilla() -> void:
 
 	grid_container.columns = columnas
 
+## Captura cambios en el tamaño de la ventana
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func _on_viewport_size_changed() -> void:
 	_ajustar_columnas_grilla()
 	_setup_card_focus_neighbors()
 
 ## Configura los vecinos de foco para navegación fluida
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador se mantiene en modo Kiosco
 func _setup_card_focus_neighbors() -> void:
 	var total = _card_nodes.size()
 	var columnas = grid_container.columns
@@ -233,6 +283,9 @@ func _setup_card_focus_neighbors() -> void:
 			card.focus_neighbor_bottom = _card_nodes[i + columnas].get_path()
 
 ## Al pulsar una tarjeta de juego
+# @params: game_info - información del juego
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador inicia el juego
 func _on_card_pressed(game_info: Dictionary) -> void:
 	if game_launcher.is_running():
 		show_toast("Ya hay un juego en ejecución. Esperá a que termine.")
@@ -247,12 +300,19 @@ func _on_card_pressed(game_info: Dictionary) -> void:
 	game_launcher.launch_game(game_info)
 
 ## Eventos de GameLauncher
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador inicia el juego
 func _on_game_started() -> void:
 	var name_str = _last_launched_game.get("name", "")
 	print("Lanzador: Juego en ejecución: ", name_str)
 	if status_label:
 		status_label.text = "En ejecución: " + name_str
 
+## funcion cuando el juego termina
+# @params: exit_code - código de salida del juego
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador vuelve a estar en modo Kiosco
 func _on_game_finished(exit_code: int) -> void:
 	var name_str = _last_launched_game.get("name", "")
 	print("Lanzador: Juego concluido: ", name_str, " (Código: ", exit_code, ")")
@@ -265,7 +325,7 @@ func _on_game_finished(exit_code: int) -> void:
 		if card.game_info.get("name", "") == name_str:
 			card.grab_focus()
 			break
-
+## 
 func _on_launch_failed(error_message: String) -> void:
 	push_warning("Lanzador: Fallo de inicio: " + error_message)
 	if status_label:
@@ -273,6 +333,9 @@ func _on_launch_failed(error_message: String) -> void:
 	show_toast("Error: " + error_message)
 
 ## Muestra un mensaje flotante temporal (Toast)
+# @params: message - mensaje a mostrar
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador muestra el mensaje y espera 3 segundos antes de mostrar otro
 func show_toast(message: String) -> void:
 	if not toast_panel or not toast_label:
 		return

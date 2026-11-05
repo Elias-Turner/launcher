@@ -8,14 +8,20 @@ extends RefCounted
 ##    (ej. 'Trivia_caratula.png', 'Juego_caratula.jpg') o que se llame simplemente 'caratula.<ext>'.
 ## 2. Si no encuentra ninguna carátula, carga el icono temático predeterminado.
 
+# constante que determina los formatos aceptables
 const VALID_IMAGE_EXTENSIONS: Array[String] = ["png", "jpg", "jpeg", "webp"]
+# path del icono por defecto
 const DEFAULT_ICON_PATH: String = "res://assets/icons/default_game_icon.svg"
 
 # Caché de texturas en memoria para optimizar rendimiento y evitar lecturas repetidas de disco
 static var _texture_cache: Dictionary = {}
+# Texture2D por defecto
 static var _default_icon_texture: Texture2D = null
 
 ## Obtiene la textura de la carátula para una tarjeta de juego
+# @param game_info: Dictionary con la información del juego
+# @pre-condiciones: game_info debe ser un diccionario con la clave "folder_path"
+# @post-condiciones: retorna la textura de la carátula o el icono por defecto
 static func get_game_icon(game_info: Dictionary) -> Texture2D:
 	var folder_path: String = game_info.get("folder_path", "").replace("\\", "/")
 
