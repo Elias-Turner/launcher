@@ -1,10 +1,9 @@
 78098b89c88a74ebe8c20117b8754620
-::res://::1793369466
-export_presets.cfg::TextFile::-1::1793369107::0::1::::<><><>0<>0<><>::
+::res://::1793841081
+export_presets.cfg::TextFile::-1::1793370002::0::1::::<><><>0<>0<><>::
 README.md::TextFile::-1::1792954298::0::1::::<><><>0<>0<><>::
 ::res://assets/::1792933843
-::res://assets/icons/::1793369504
-default_game_icon.png::CompressedTexture2D::8763122524208547626::1793369504::1793369505::0::::<><><>0<>0<>0c2de486cef25b65e31e23a32beb9448<>::
+::res://assets/icons/::1793369543
 default_game_icon.svg::CompressedTexture2D::5756825642577340852::1792929350::1792929532::1::::<><><>0<>0<>a85669086d3dd10ea6edaf2b03c45def<>res://.godot/imported/default_game_icon.svg-7c9041c762c8f46fbc4e326f30d523a0.ctex::
 ::res://assets/img/::1792932143
 fondo_lanzador.jpg::CompressedTexture2D::1947392998879854066::1792929444::1792932143::1::::<><><>0<>0<>cf6c517113fd9e991af0870221bcce67<>res://.godot/imported/fondo_lanzador.jpg-f2f01b94b0813a65e9b57ae89052d681.ctex::
@@ -13,10 +12,10 @@ button_normal_style_box_flat.tres::StyleBoxFlat::1715425747443831931::1792933895
 panel_style_box_flat.tres::StyleBoxFlat::1074820391078809564::1793047382::0::1::::<><><>0<>0<><>::
 ::res://assets/themes/::1792942298
 game_card_theme.tres::Theme::5627723953209855100::1792942298::0::1::::<><><>0<>0<><>::uid://pkwet3qtsc17::::res://assets/styles/panel_style_box_flat.tres<>uid://yo72uat46ji6::::res://assets/styles/button_normal_style_box_flat.tres
-::res://scenes/::1793367842
+::res://scenes/::1793370325
 estado_vacio.tscn::PackedScene::4746652210400036336::1792942298::0::1::::<><><>0<>0<><>::uid://cmgd15y2pl5gq::::res://assets/themes/game_card_theme.tres<>uid://cph4132w1uq8x::::res://scripts/estado_vacio.gd
 game_card.tscn::PackedScene::6960747474520053039::1793047382::0::1::::<><><>0<>0<><>::uid://b2vxxp2gyjt20::::res://scripts/game_card.gd<>uid://cmgd15y2pl5gq::::res://assets/themes/game_card_theme.tres
-launcher.tscn::PackedScene::4514776291433742732::1793367842::0::1::::<><><>0<>0<><>::uid://cd22e21xfyieo::::res://scripts/launcher.gd<>uid://20ljptl046kk::::res://assets/img/fondo_lanzador.jpg<>uid://b8vkwyxhksndg::::res://scenes/estado_vacio.tscn
+launcher.tscn::PackedScene::4514776291433742732::1793370325::0::1::::<><><>0<>0<><>::uid://cd22e21xfyieo::::res://scripts/launcher.gd<>uid://20ljptl046kk::::res://assets/img/fondo_lanzador.jpg<>uid://b8vkwyxhksndg::::res://scenes/estado_vacio.tscn
 ::res://scripts/::1792955517
 estado_vacio.gd::GDScript::5841933403065514105::1793048345::0::1::::<>Control<><>0<>0<><>::
 game_card.gd::GDScript::4326309788713704643::1792954037::0::1::::GameCard<>Control<><>0<>0<><>::

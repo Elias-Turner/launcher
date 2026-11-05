@@ -66,6 +66,12 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		print("Lanzador: Solicitud de cierre recibida.")
 		_close_launcher()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		# Al recuperar el foco de Windows (ej. el administrador vuelve de modificar las carpetas)
+		if is_node_ready() and game_launcher and not game_launcher.is_running():
+			print("Lanzador: Foco recuperado, actualizando biblioteca y fondo...")
+			_load_custom_background()
+			refrescar_libreria()
 
 ## Cierra limpiamente el lanzador (solo administradores)
 func _close_launcher() -> void:
@@ -123,13 +129,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Escanea carpetas y regenera las tarjetas de la interfaz
 func refrescar_libreria() -> void:
+	var preferred_focus_name = _last_launched_game.get("name", "")
+	for card in _card_nodes:
+		if is_instance_valid(card) and card.has_focus():
+			preferred_focus_name = card.game_info.get("name", "")
+			break
+
 	print("Lanzador: Escaneando biblioteca de juegos...")
 	IconManagerScript.clear_cache()
 	_detected_games = GameScannerScript.scan_games()
-	_reconstruir_cartas()
+	_reconstruir_cartas(preferred_focus_name)
 
 ## Construye las tarjetas en la cuadrícula
-func _reconstruir_cartas() -> void:
+func _reconstruir_cartas(preferred_focus_name: String = "") -> void:
 	for child in grid_container.get_children():
 		child.queue_free()
 	_card_nodes.clear()
@@ -167,7 +179,16 @@ func _reconstruir_cartas() -> void:
 
 	_setup_card_focus_neighbors()
 
-	if not _card_nodes.is_empty():
+	# Restaurar el foco en la tarjeta previamente seleccionada o en la primera
+	var focus_assigned = false
+	if not preferred_focus_name.is_empty():
+		for card in _card_nodes:
+			if card.game_info.get("name", "") == preferred_focus_name:
+				card.grab_focus()
+				focus_assigned = true
+				break
+
+	if not focus_assigned and not _card_nodes.is_empty():
 		_card_nodes[0].grab_focus()
 
 ## Ajusta el número de columnas de la cuadrícula dinámicamente según la resolución

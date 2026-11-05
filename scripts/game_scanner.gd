@@ -65,6 +65,9 @@ static func scan_games(custom_base_path: String = "") -> Array[Dictionary]:
 	if not DirAccess.dir_exists_absolute(target_dir):
 		DirAccess.make_dir_recursive_absolute(target_dir)
 
+	if not DirAccess.dir_exists_absolute(target_dir):
+		return games
+
 	for folder_name in DirAccess.get_directories_at(target_dir):
 		if folder_name.begins_with(".") or folder_name.to_lower() in IGNORED_DIRECTORIES:
 			continue

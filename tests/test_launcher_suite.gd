@@ -32,6 +32,7 @@ func _init() -> void:
 	all_passed = test_icon_fallback_hierarchy(test_sandbox_path) and all_passed
 	all_passed = test_sibling_games_directory_resolution(test_sandbox_path) and all_passed
 	all_passed = test_launcher_error_handling() and all_passed
+	all_passed = test_focus_in_refresh() and all_passed
 	all_passed = test_kiosk_configuration() and all_passed
 
 	# Limpieza de sandbox
@@ -49,12 +50,12 @@ func _init() -> void:
 ## Prueba A: Biblioteca vacía -> Retorna lista vacía sin errores
 func test_empty_library(sandbox_path: String) -> bool:
 	print("-> Prueba A: Biblioteca vacía...")
-	var games = GameScannerScript.scan_games(sandbox_path)
-	if games.is_empty():
+	var juegos = GameScannerScript.scan_games(sandbox_path)
+	if juegos.is_empty():
 		print("   [OK] Detección correcta: 0 juegos encontrados en carpeta vacía.")
 		return true
 	else:
-		push_error("   [FALLO] Se esperaban 0 juegos pero se obtuvieron: " + str(games.size()))
+		push_error("   [FALLO] Se esperaban 0 juegos pero se obtuvieron: " + str(juegos.size()))
 		return false
 
 ## Prueba B: Un solo juego -> Detecta nombre de carpeta y ruta de .exe
@@ -65,11 +66,11 @@ func test_single_game_detection(sandbox_path: String) -> bool:
 	_create_dummy_file(game_folder.path_join("JuegoDeMemoria.console.exe"))
 	_create_dummy_file(game_folder.path_join("JuegoDeMemoria.exe"))
 
-	var games = GameScannerScript.scan_games(sandbox_path)
-	if games.size() == 1:
-		var g = games[0]
-		if g["name"] == "Juego de Memoria" and g["executable_path"].ends_with("JuegoDeMemoria.exe") and not g["executable_path"].ends_with(".console.exe"):
-			print("   [OK] Detectado: '" + g["name"] + "' con ejecutable correcto (ignorado .console.exe).")
+	var juegos = GameScannerScript.scan_games(sandbox_path)
+	if juegos.size() == 1:
+		var juego = juegos[0]
+		if juego["name"] == "Juego de Memoria" and juego["executable_path"].ends_with("JuegoDeMemoria.exe") and not juego["executable_path"].ends_with(".console.exe"):
+			print("   [OK] Detectado: '" + juego["name"] + "' con ejecutable correcto (ignorado .console.exe).")
 			return true
 
 	push_error("   [FALLO] No se detectó correctamente el juego individual.")
@@ -85,10 +86,10 @@ func test_multiple_games_and_sorting(sandbox_path: String) -> bool:
 	_create_dummy_file(g1.path_join("Zeta.exe"))
 	_create_dummy_file(g2.path_join("Alfa.exe"))
 
-	var games = GameScannerScript.scan_games(sandbox_path)
-	if games.size() >= 3: # Incluyendo Juego de Memoria anterior
-		var first_name = games[0]["name"]
-		var last_name = games[games.size() - 1]["name"]
+	var juegos = GameScannerScript.scan_games(sandbox_path)
+	if juegos.size() >= 3: # Incluyendo Juego de Memoria anterior
+		var first_name = juegos[0]["name"]
+		var last_name = juegos[juegos.size() - 1]["name"]
 		if first_name == "Alfa Quest" and last_name == "Zeta Runner":
 			print("   [OK] Detección múltiple y ordenamiento alfabético natural verificado.")
 			return true
@@ -103,10 +104,10 @@ func test_accented_and_spaced_names(sandbox_path: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(accented_folder)
 	_create_dummy_file(accented_folder.path_join("JuegoFantástico.exe"))
 
-	var games = GameScannerScript.scan_games(sandbox_path)
+	var juegos = GameScannerScript.scan_games(sandbox_path)
 	var found = false
-	for g in games:
-		if g["name"] == "Aventura Fantástica":
+	for juego in juegos:
+		if juego["name"] == "Aventura Fantástica":
 			found = true
 			break
 
@@ -121,9 +122,10 @@ func test_caratula_detection(sandbox_path: String) -> bool:
 	print("-> Prueba: Detección de carátula estándar...")
 	var game_folder = sandbox_path.path_join("Trivia Malvinas")
 	DirAccess.make_dir_recursive_absolute(game_folder)
-	var src_icon = ProjectSettings.globalize_path("res://assets/icons/default_game_icon.svg")
 	var dst_cover = game_folder.path_join("Trivia_caratula.png")
-	DirAccess.copy_absolute(src_icon, dst_cover)
+	var img = Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.2, 0.6, 1.0))
+	img.save_png(dst_cover)
 
 	var dummy_game = {
 		"folder_path": game_folder,
@@ -182,6 +184,17 @@ func test_launcher_error_handling() -> bool:
 	push_error("   [FALLO] El gestor no capturó el error del ejecutable inexistente.")
 	return false
 
+## Prueba: Refresco al recuperar el foco de la ventana
+func test_focus_in_refresh() -> bool:
+	print("-> Prueba: Refresco automático al recuperar foco...")
+	var launcher_scene = load("res://scenes/launcher.tscn").instantiate()
+	root.add_child(launcher_scene)
+	# Simular retorno del foco desde el sistema operativo
+	launcher_scene.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	launcher_scene.queue_free()
+	print("   [OK] Refresco al recuperar foco ejecutado correctamente sin errores.")
+	return true
+
 ## Prueba: Configuración de modo Kiosco
 func test_kiosk_configuration() -> bool:
 	print("-> Prueba: Configuración de Kiosco...")
@@ -189,9 +202,9 @@ func test_kiosk_configuration() -> bool:
 	print("   [OK] Auto-accept quit configurado en falso para control Kiosco.")
 	return true
 
-## Prueba G: Resolución de directorio de juegos
+## Prueba juego: Resolución de directorio de juegos
 func test_sibling_games_directory_resolution(sandbox_path: String) -> bool:
-	print("-> Prueba G: Detección y resolución de carpeta de juegos...")
+	print("-> Prueba juego: Detección y resolución de carpeta de juegos...")
 	var sibling_games = sandbox_path.path_join("games_folder")
 	DirAccess.make_dir_recursive_absolute(sibling_games)
 

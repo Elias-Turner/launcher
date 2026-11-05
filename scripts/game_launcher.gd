@@ -46,12 +46,11 @@ func get_current_game() -> Dictionary:
 # @pre-condiciones: el juego no debe estar corriendo
 # @post-condiciones: el juego se inicia y se monitorea su estado, las variables del lanzador se actualizan
 func launch_game(game_info: Dictionary) -> bool:
-	var salida := true
 	# 1. Prevención estricta de ejecuciones simultáneas
 	if _is_game_running:
 		var running_name = _current_game.get("name", "otro juego")
 		lanzamiento_fallido.emit("Ya hay un juego en ejecución (" + running_name + "). Esperá a que termine.")
-		salida = false
+		return false
 
 	var exe_path = game_info.get("executable_path", "").strip_edges().replace("/", "\\")
 	var game_name = game_info.get("name", "Juego desconocido")
@@ -60,11 +59,11 @@ func launch_game(game_info: Dictionary) -> bool:
 	# 2. Validaciones de archivo
 	if exe_path.is_empty():
 		lanzamiento_fallido.emit("No se ha especificado la ruta del ejecutable.")
-		salida = false
+		return false
 
 	if not FileAccess.file_exists(exe_path):
 		lanzamiento_fallido.emit("El archivo ejecutable '" + exe_path.get_file() + "' no existe o fue eliminado.")
-		salida = false
+		return false
 
 	print("Lanzador: Iniciando '" + game_name + "' -> " + exe_path)
 
@@ -83,7 +82,7 @@ func launch_game(game_info: Dictionary) -> bool:
 
 	if pid <= 0:
 		lanzamiento_fallido.emit("Error del sistema al crear el proceso para '" + game_name + "'.")
-		salida = false
+		return false
 
 	_is_game_running = true
 	_current_pid = pid
@@ -94,9 +93,10 @@ func launch_game(game_info: Dictionary) -> bool:
 	OS.low_processor_usage_mode = true
 
 	# 5. Iniciar monitoreo del proceso
-	_monitor_timer.start()
+	if _monitor_timer:
+		_monitor_timer.start()
 	juego_iniciado.emit()
-	return salida
+	return true
 
 ## Monitorea periódicamente el estado del proceso del juego
 # @params ninguno
