@@ -40,6 +40,9 @@ static func get_game_icon(game_info: Dictionary) -> Texture2D:
 	return get_default_icon()
 
 ## Carga el icono vectorial predeterminado con soporte de caché
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador carga el icono desde disco y lo almacena en caché
 static func get_default_icon() -> Texture2D:
 	if _default_icon_texture != null:
 		return _default_icon_texture
@@ -59,6 +62,9 @@ static func get_default_icon() -> Texture2D:
 	return null
 
 ## Carga un archivo de imagen desde disco con caché en memoria
+# @params: file_path - ruta del archivo de imagen
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador carga la imagen desde disco y la almacena en caché
 static func _load_image_from_disk(file_path: String) -> Texture2D:
 	var normalized_path = file_path.replace("\\", "/")
 
@@ -77,5 +83,8 @@ static func _load_image_from_disk(file_path: String) -> Texture2D:
 	return null
 
 ## Limpia la memoria caché al recargar la biblioteca
+# @params: ninguna
+# @pre-condiciones: el lanzador debe estar en modo Kiosco
+# @post-condiciones: el lanzador limpia la memoria caché
 static func clear_cache() -> void:
 	_texture_cache.clear()
