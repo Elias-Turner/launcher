@@ -21,6 +21,8 @@ var game_info: Dictionary = {}
 var _is_hovered: bool = false
 # varible que indica si la carta esta enfocada
 var _is_focused: bool = false
+# variable que indica si la carta está siendo presionada (táctil o ratón)
+var _is_pressed: bool = false
 # variable de tween que se usa para las animaciones
 var _tween: Tween
 
@@ -73,7 +75,10 @@ func _on_mouse_entered() -> void:
 # @post-condiciones: Si el nodo no esta enfocado, el nodo se escala al 1.0%
 func _on_mouse_exited() -> void:
 	_is_hovered = false
-	if not _is_focused:
+	if _is_pressed:
+		_is_pressed = false
+		_animate_card(1.0)
+	elif not _is_focused:
 		_animate_card(1.0)
 
 ## Función que se ejecuta cuando el nodo recibe focus
@@ -92,32 +97,56 @@ func _on_focus_exited() -> void:
 	if not _is_hovered:
 		_animate_card(1.0)
 
-## Función que se ejecuta cuando el nodo recibe input
+## Función que se ejecuta cuando el nodo recibe input (ratón o pantalla táctil)
 # @param event InputEvent con el tipo de input
 # @pre-condiciones: El nodo debe recibir input
-# @post-condiciones: El nodo se escala al 1.04% y se emite la señal card_pressed
+# @post-condiciones: Responde a eventos de pulsación y liberación táctil
 func _on_gui_input(event: InputEvent) -> void:
+	# Soporte para clics de ratón
 	if event is InputEventMouseButton:
 		var mb = event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-			_trigger_selection()
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_is_pressed = true
+				_animate_card(0.95)
+				accept_event()
+			else:
+				# Al soltar el dedo / botón del ratón
+				if _is_pressed:
+					_is_pressed = false
+					_trigger_selection()
+					accept_event()
+
+	# Soporte nativo para eventos táctiles en pantalla táctil (Windows Touch)
+	elif event is InputEventScreenTouch:
+		var st = event as InputEventScreenTouch
+		if st.pressed:
+			_is_pressed = true
+			_animate_card(0.95)
 			accept_event()
+		else:
+			# Dedo levantado de la pantalla: Windows ya liberó el contacto táctil
+			if _is_pressed:
+				_is_pressed = false
+				_trigger_selection()
+				accept_event()
+
+	# Soporte para navegación por teclado / arcade gamepad
 	elif event.is_action_pressed("ui_accept"):
 		_trigger_selection()
 		accept_event()
 
-## Función que ejecuta la selección de la tarjeta
-# @pre-condiciones: La tarjeta debe recibir input
-# @post-condiciones: El nodo se escala al 0.96% y luego al 1.04% y se emite la señal card_pressed
+## Función que ejecuta la selección de la tarjeta con animación de rebote
+## Emite la señal al finalizar el rebote para que Windows libere cualquier bloqueo táctil
 func _trigger_selection() -> void:
-	# Animación de confirmación
 	if _tween and _tween.is_valid():
 		_tween.kill()
-	_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(self, "scale", Vector2(0.96, 0.96), 0.08)
-	_tween.tween_property(self, "scale", Vector2(1.04, 1.04), 0.12)
 
-	card_pressed.emit(game_info)
+	_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(self, "scale", Vector2(1.05, 1.05), 0.1)
+	_tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.08)
+	# Emitir cuando el dedo ya se levantó físicamente y la animación concluyó
+	_tween.tween_callback(func(): card_pressed.emit(game_info))
 	
 ## Función que anima la tarjeta
 # @param target_scale float con la escala objetivo

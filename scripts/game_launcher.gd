@@ -4,6 +4,9 @@ extends Node
 ## GameLauncher: Administra la ejecución de los videojuegos en Windows (.exe),
 ## garantizando que solo se ejecute un juego a la vez, optimizando recursos
 ## mientras el juego está activo y restaurando el foco del Lanzador al finalizar.
+##
+## El Lanzador se mantiene abierto en segundo plano (como telón de fondo)
+## durante toda la partida para que el usuario nunca vea el escritorio de Windows.
 
 # Señales que emite el GameLauncher
 signal juego_iniciado
@@ -20,8 +23,9 @@ var _current_game: Dictionary = {}
 var _monitor_timer: Timer
 
 func _ready() -> void:
+	# Monitoreo rápido (50ms para detectar inmediatamente cuando el juego finaliza)
 	_monitor_timer = Timer.new()
-	_monitor_timer.wait_time = 0.2
+	_monitor_timer.wait_time = 0.05
 	_monitor_timer.one_shot = false
 	_monitor_timer.autostart = false
 	_monitor_timer.timeout.connect(_on_monitor_timer_timeout)
@@ -44,7 +48,7 @@ func get_current_game() -> Dictionary:
 ## Ejecuta el videojuego a partir de su información
 # @params game_info: diccionario con la información del juego
 # @pre-condiciones: el juego no debe estar corriendo
-# @post-condiciones: el juego se inicia y se monitorea su estado, las variables del lanzador se actualizan
+# @post-condiciones: el juego se inicia por encima del lanzador y se monitorea su estado
 func launch_game(game_info: Dictionary) -> bool:
 	# 1. Prevención estricta de ejecuciones simultáneas
 	if _is_game_running:
@@ -54,7 +58,6 @@ func launch_game(game_info: Dictionary) -> bool:
 
 	var exe_path = game_info.get("executable_path", "").strip_edges().replace("/", "\\")
 	var game_name = game_info.get("name", "Juego desconocido")
-	var working_dir = game_info.get("working_directory", exe_path.get_base_dir()).replace("/", "\\")
 
 	# 2. Validaciones de archivo
 	if exe_path.is_empty():
@@ -67,18 +70,10 @@ func launch_game(game_info: Dictionary) -> bool:
 
 	print("Lanzador: Iniciando '" + game_name + "' -> " + exe_path)
 
-	# 3. Iniciar el proceso fijando el directorio de trabajo
-	var pid: int = 0
-	if OS.has_feature("windows"):
-		# En Windows utilizamos cmd.exe con start /wait para asegurar que el proceso
-		# inicie en su propia carpeta (para encontrar .pck, DLLs y assets) y esperar a que termine.
-		var cmd_args = PackedStringArray([
-			"/c",
-			"cd /d \"" + working_dir + "\" && start \"\" /wait \"" + exe_path + "\""
-		])
-		pid = OS.create_process("cmd.exe", cmd_args, false)
-	else:
-		pid = OS.create_process(exe_path, PackedStringArray([]), false)
+	# 3. Iniciar el ejecutable directamente.
+	# Al invocarlo directamente desde la ventana activa en primer plano, Windows le otorga
+	# los derechos de foco (Foreground Tokens) para que se posicione por encima del Lanzador.
+	var pid: int = OS.create_process(exe_path, PackedStringArray([]), false)
 
 	if pid <= 0:
 		lanzamiento_fallido.emit("Error del sistema al crear el proceso para '" + game_name + "'.")
@@ -88,20 +83,22 @@ func launch_game(game_info: Dictionary) -> bool:
 	_current_pid = pid
 	_current_game = game_info
 
-	# 4. Modo de bajo consumo para ahorrar recursos mientras el juego está activo
+	# 4. Modo de bajo consumo: el lanzador se queda de fondo sin minimizar
+	# liberando ciclos de CPU y GPU para el juego
 	Engine.max_fps = 5
 	OS.low_processor_usage_mode = true
 
 	# 5. Iniciar monitoreo del proceso
 	if _monitor_timer:
 		_monitor_timer.start()
+
 	juego_iniciado.emit()
 	return true
 
 ## Monitorea periódicamente el estado del proceso del juego
 # @params ninguno
 # @pre-condiciones: el timer debe estar corriendo
-# @post-condiciones: el timer se detiene si el proceso del juego termina
+# @post-condiciones: restaura el lanzador cuando el juego termina
 func _on_monitor_timer_timeout() -> void:
 	if not _is_game_running or _current_pid <= 0:
 		_monitor_timer.stop()
@@ -118,7 +115,7 @@ func _on_monitor_timer_timeout() -> void:
 		_current_pid = 0
 		_current_game = {}
 
-		# Restaurar rendimiento y devolver el foco a la ventana del Lanzador
+		# Restaurar rendimiento y devolver el foco inmediato a la ventana del Lanzador
 		Engine.max_fps = 60
 		OS.low_processor_usage_mode = false
 		DisplayServer.window_move_to_foreground()
